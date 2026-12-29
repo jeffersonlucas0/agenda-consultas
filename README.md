@@ -165,3 +165,17 @@ Feito por **Jefferson Lucas**, estudante de Engenharia de Software.
 [GitHub](https://github.com/jeffersonlucas0) · [LinkedIn](https://www.linkedin.com/in/jefferson-lucas-750608350/)
 
 Os médicos e pacientes usados nos exemplos são fictícios.
+
+## Resumo de consultas
+
+Para acompanhar o movimento da clínica, consulte o total por situação sem carregar as fichas dos pacientes.
+
+```sh
+curl 'http://127.0.0.1:8000/consultas/resumo?inicio=2026-12-01&fim=2026-12-31'
+```
+
+O intervalo inclui as duas datas e aceita até 31 dias. Acrescente `&medico_id=1` para filtrar por médico. Um médico inexistente retorna 404 e um intervalo inválido retorna 422. A consulta agrupa os registros no banco pela situação atual, usando a data do atendimento. Um cancelamento e uma nova reserva contam como dois registros. Exemplo de resposta para uma base vazia:
+
+```json
+{"inicio":"2026-12-01","fim":"2026-12-31","medico_id":null,"total":0,"por_status":{"agendada":0,"cancelada":0,"realizada":0}}
+```

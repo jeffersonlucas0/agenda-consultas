@@ -130,3 +130,11 @@ class HorariosLivres(BaseModel):
     medico_id: int
     data: date
     horarios: list[str]
+
+
+class ResumoConsultas(BaseModel):
+    inicio: date
+    fim: date
+    medico_id: int | None
+    total: int
+    por_status: dict[StatusConsulta, int]

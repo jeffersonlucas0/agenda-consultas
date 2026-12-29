@@ -1,13 +1,13 @@
 from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import agendamento
 from app.database import get_db
 from app.models import Consulta, Medico, StatusConsulta
-from app.schemas import ConsultaCriar, ConsultaSaida
+from app.schemas import ConsultaCriar, ConsultaSaida, ResumoConsultas
 
 router = APIRouter(prefix="/consultas", tags=["Consultas"])
 
@@ -43,6 +43,32 @@ def listar(
 def agendar(dados: ConsultaCriar, db: Session = Depends(get_db)):
     return agendamento.agendar(
         db, dados.paciente_id, dados.medico_id, dados.data_hora, dados.descricao
+    )
+
+
+@router.get("/resumo", response_model=ResumoConsultas)
+def resumo(
+    inicio: date,
+    fim: date,
+    medico_id: int | None = Query(None, gt=0),
+    db: Session = Depends(get_db),
+):
+    """Contagem por situação em até 31 dias inclusivos, sem dados de pacientes."""
+    if not 0 <= (fim - inicio).days < 31:
+        raise HTTPException(422, "Selecione um período de 1 a 31 dias.")
+    query = select(Consulta.status, func.count()).where(
+        Consulta.data_hora >= datetime.combine(inicio, time.min),
+        Consulta.data_hora <= datetime.combine(fim, time.max),
+    )
+    if medico_id is not None:
+        if db.get(Medico, medico_id) is None:
+            raise HTTPException(404, "Médico não encontrado.")
+        query = query.where(Consulta.medico_id == medico_id)
+    contagem = {situacao: 0 for situacao in StatusConsulta}
+    contagem.update(db.execute(query.group_by(Consulta.status)).all())
+    return ResumoConsultas(
+        inicio=inicio, fim=fim, medico_id=medico_id,
+        total=sum(contagem.values()), por_status=contagem,
     )
 
 
